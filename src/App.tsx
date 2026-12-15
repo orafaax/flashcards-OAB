@@ -1,39 +1,71 @@
 import { useState } from 'react';
-import type { Card } from './data/cards';
+import type { CardRevisao } from './data/revisao';
+import type { Questao } from './data/questoes';
 import { useProgresso } from './lib/store';
-import { Inicio } from './screens/Inicio';
-import { Estudo } from './screens/Estudo';
-import { Estatisticas } from './screens/Estatisticas';
-import { IconeCasa, IconeGrafico } from './icones';
+import { Revisao } from './screens/Revisao';
+import { EstudoRevisao } from './screens/EstudoRevisao';
+import { Questoes } from './screens/Questoes';
+import { SessaoQuestoes } from './screens/SessaoQuestoes';
+import { Progresso } from './screens/Progresso';
+import { IconeCards, IconeGrafico, IconeQuestoes } from './icones';
 
-type Aba = 'inicio' | 'stats';
+type Aba = 'revisao' | 'questoes' | 'progresso';
 
-export interface Sessao {
-  titulo: string;
-  fila: Card[];
-}
+export type Sessao =
+  | { tipo: 'revisao'; titulo: string; fila: CardRevisao[] }
+  | { tipo: 'questoes'; titulo: string; fila: Questao[] };
+
+const ABAS: { id: Aba; rotulo: string; Icone: () => JSX.Element }[] = [
+  { id: 'revisao', rotulo: 'Revisão', Icone: IconeCards },
+  { id: 'questoes', rotulo: 'Questões', Icone: IconeQuestoes },
+  { id: 'progresso', rotulo: 'Progresso', Icone: IconeGrafico },
+];
 
 export default function App() {
-  const { p, setP, responder } = useProgresso();
-  const [aba, setAba] = useState<Aba>('inicio');
+  const prog = useProgresso();
+  const { p, setP } = prog;
+  const [aba, setAba] = useState<Aba>('revisao');
   const [sessao, setSessao] = useState<Sessao | null>(null);
 
-  if (sessao) {
-    return <Estudo p={p} sessao={sessao} responder={responder} sair={() => setSessao(null)} />;
+  if (sessao?.tipo === 'revisao') {
+    return (
+      <EstudoRevisao
+        p={p}
+        titulo={sessao.titulo}
+        filaInicial={sessao.fila}
+        responder={prog.responderCard}
+        setSentido={(s) => setP((a) => ({ ...a, config: { ...a.config, sentido: s } }))}
+        sair={() => setSessao(null)}
+      />
+    );
+  }
+  if (sessao?.tipo === 'questoes') {
+    return (
+      <SessaoQuestoes
+        key={sessao.fila.map((q) => q.id).join()}
+        titulo={sessao.titulo}
+        fila={sessao.fila}
+        responder={prog.responderQuestao}
+        registrar={prog.registrarSessao}
+        refazer={(fila) => setSessao({ tipo: 'questoes', titulo: 'Refazendo as erradas', fila })}
+        sair={() => setSessao(null)}
+      />
+    );
   }
 
   return (
     <div className="app">
       <main className="conteudo">
-        {aba === 'inicio' ? <Inicio p={p} iniciar={setSessao} /> : <Estatisticas p={p} setP={setP} />}
+        {aba === 'revisao' && <Revisao p={p} setP={setP} iniciar={setSessao} />}
+        {aba === 'questoes' && <Questoes p={p} iniciar={setSessao} />}
+        {aba === 'progresso' && <Progresso p={p} setP={setP} />}
       </main>
       <nav className="abas" aria-label="Navegação">
-        <button className={aba === 'inicio' ? 'ativa' : ''} onClick={() => setAba('inicio')}>
-          <IconeCasa /> Estudar
-        </button>
-        <button className={aba === 'stats' ? 'ativa' : ''} onClick={() => setAba('stats')}>
-          <IconeGrafico /> Progresso
-        </button>
+        {ABAS.map(({ id, rotulo, Icone }) => (
+          <button key={id} className={aba === id ? 'ativa' : ''} onClick={() => setAba(id)} aria-current={aba === id ? 'page' : undefined}>
+            <Icone /> {rotulo}
+          </button>
+        ))}
       </nav>
     </div>
   );

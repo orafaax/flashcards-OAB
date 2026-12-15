@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Sessao } from '../App';
-import type { Card } from '../data/cards';
+import { Folha } from '../components/Folha';
 import { DISC_POR_ID } from '../data/disciplinas';
+import type { CardRevisao } from '../data/revisao';
 import { agendar, hoje, rotuloIntervalo, type Nota } from '../lib/srs';
-import type { Progresso } from '../lib/store';
-import { IconeCheck, IconeFechar } from '../icones';
+import type { Progresso, Sentido } from '../lib/store';
+import { IconeCheck, IconeFechar, IconeInfo, IconeInverter } from '../icones';
 
 const BOTOES: { nota: Nota; rotulo: string; classe: string }[] = [
   { nota: 0, rotulo: 'Errei', classe: 'errei' },
@@ -15,19 +15,32 @@ const BOTOES: { nota: Nota; rotulo: string; classe: string }[] = [
 
 interface Props {
   p: Progresso;
-  sessao: Sessao;
-  responder: (c: Card, n: Nota) => void;
+  titulo: string;
+  filaInicial: CardRevisao[];
+  responder: (c: CardRevisao, n: Nota) => void;
+  setSentido: (s: Sentido) => void;
   sair: () => void;
 }
 
-export function Estudo({ p, sessao, responder, sair }: Props) {
-  const [fila, setFila] = useState<Card[]>(sessao.fila);
+function Descricao({ texto }: { texto: string }) {
+  const partes = texto.split(' · ');
+  if (partes.length === 1) return <p className="lado-desc">{texto}</p>;
+  return (
+    <ul className="lado-desc">
+      {partes.map((t) => <li key={t}>{t}</li>)}
+    </ul>
+  );
+}
+
+export function EstudoRevisao({ p, titulo, filaInicial, responder, setSentido, sair }: Props) {
+  const [fila, setFila] = useState(filaInicial);
   const [virado, setVirado] = useState(false);
+  const [info, setInfo] = useState(false);
   const [feitos, setFeitos] = useState(0);
   const [acertos, setAcertos] = useState(0);
-  const [unicos] = useState(() => new Set(sessao.fila.map((c) => c.id)).size);
+  const [unicos] = useState(() => new Set(filaInicial.map((c) => c.id)).size);
   const [concluidos, setConcluidos] = useState<Set<string>>(new Set());
-
+  const sentido = p.config.sentido;
   const atual = fila[0];
 
   const avaliar = useCallback(
@@ -35,25 +48,28 @@ export function Estudo({ p, sessao, responder, sair }: Props) {
       if (!atual || !virado) return;
       responder(atual, nota);
       setFeitos((n) => n + 1);
-      if (nota > 0) setAcertos((n) => n + 1);
+      if (nota > 0) {
+        setAcertos((n) => n + 1);
+        setConcluidos((s) => new Set(s).add(atual.id));
+      }
       setVirado(false);
+      setInfo(false);
       setFila((f) => {
         const resto = f.slice(1);
-        if (nota === 0) {
-          // Errou: volta a aparecer daqui a alguns cards nesta mesma sessão.
-          const pos = Math.min(resto.length, 3);
-          return [...resto.slice(0, pos), atual, ...resto.slice(pos)];
-        }
-        return resto;
+        if (nota !== 0) return resto;
+        // Errou: volta daqui a alguns cards, nesta mesma sessão.
+        const pos = Math.min(resto.length, 3);
+        return [...resto.slice(0, pos), atual, ...resto.slice(pos)];
       });
-      if (nota > 0) setConcluidos((s) => new Set(s).add(atual.id));
     },
     [atual, virado, responder],
   );
 
   useEffect(() => {
     function tecla(e: KeyboardEvent) {
+      if (info) return;
       if (e.key === 'Escape') return sair();
+      if (e.key === 'i') return setInfo(true);
       if (!virado && (e.key === ' ' || e.key === 'Enter')) {
         e.preventDefault();
         setVirado(true);
@@ -63,15 +79,15 @@ export function Estudo({ p, sessao, responder, sair }: Props) {
     }
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
-  }, [virado, avaliar, sair]);
+  }, [virado, info, avaliar, sair]);
 
   if (!atual) {
     const pct = feitos ? Math.round((acertos / feitos) * 100) : 0;
     return (
       <div className="estudo fim">
         <div className="selo"><IconeCheck /></div>
-        <h1>Sessão concluída</h1>
-        <p className="sub">{sessao.titulo}</p>
+        <h1>Revisão concluída</h1>
+        <p className="sub">{titulo}</p>
         {feitos > 0 ? (
           <div className="numeros">
             <div><strong>{unicos}</strong><span>cards</span></div>
@@ -89,30 +105,49 @@ export function Estudo({ p, sessao, responder, sair }: Props) {
   const disc = DISC_POR_ID[atual.d];
   const estado = p.cards[atual.id];
   const dia = hoje();
-  const progresso = unicos ? concluidos.size / unicos : 0;
+  const frenteDesc = sentido === 'desc';
 
   return (
     <div className="estudo">
       <header className="estudo-topo">
-        <button className="icone" onClick={sair} aria-label="Sair da sessão"><IconeFechar /></button>
+        <button className="icone" onClick={sair} aria-label="Sair da revisão"><IconeFechar /></button>
         <div className="progresso" aria-label={`${concluidos.size} de ${unicos} concluídos`}>
-          <span style={{ width: `${progresso * 100}%` }} />
+          <span style={{ width: `${(concluidos.size / unicos) * 100}%` }} />
         </div>
         <span className="contador">{concluidos.size}/{unicos}</span>
+        <button
+          className="inverter"
+          onClick={() => setSentido(frenteDesc ? 'termo' : 'desc')}
+          aria-label={frenteDesc ? 'Mostrar o item na frente' : 'Mostrar a descrição na frente'}
+          title="Inverter frente e verso"
+        >
+          <IconeInverter />
+        </button>
       </header>
 
-      <article key={feitos} className={`cartao ${virado ? 'virado' : ''}`} onClick={() => !virado && setVirado(true)}>
+      <article key={`${atual.id}-${feitos}`} className={`cartao ${virado ? 'virado' : ''}`} onClick={() => !virado && setVirado(true)}>
         <div className="cartao-meta">
           <span className="tag">{disc?.nome}</span>
           {!estado && <span className="tag novo">Novo</span>}
+          <button
+            className="info"
+            onClick={(e) => { e.stopPropagation(); setInfo(true); }}
+            aria-label="Ver explicação detalhada"
+          >
+            <IconeInfo />
+          </button>
         </div>
-        <p className="pergunta">{atual.q}</p>
+
+        <p className="lado-rotulo">{frenteDesc ? 'Qual é o item?' : 'O que você lembra?'}</p>
+        {frenteDesc ? <Descricao texto={atual.desc} /> : <p className="lado-termo">{atual.termo}</p>}
+
         {virado && (
-          <div className="resposta">
-            <p>{atual.a}</p>
-            {atual.ref && <p className="ref">{atual.ref}</p>}
+          <div className="verso">
+            {frenteDesc ? <p className="lado-termo">{atual.termo}</p> : <Descricao texto={atual.desc} />}
+            <p className="ref">{atual.ref}</p>
           </div>
         )}
+        {!virado && <p className="toque">Toque para virar</p>}
       </article>
 
       <footer className="estudo-acoes">
@@ -131,6 +166,11 @@ export function Estudo({ p, sessao, responder, sair }: Props) {
           </div>
         )}
       </footer>
+
+      <Folha titulo={atual.termo} aberta={info} fechar={() => setInfo(false)}>
+        <p className="explicacao">{atual.exp}</p>
+        <p className="ref">{atual.ref}</p>
+      </Folha>
     </div>
   );
 }

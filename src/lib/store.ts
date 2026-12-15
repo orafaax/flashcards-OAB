@@ -1,46 +1,87 @@
 import { useEffect, useState } from 'react';
-import { CARDS, type Card } from '../data/cards';
 import { DISCIPLINAS } from '../data/disciplinas';
+import { QUESTOES, type Questao } from '../data/questoes';
+import { REVISAO, type CardRevisao } from '../data/revisao';
+import { embaralhar, ordenarPorPeso, sortearPonderado } from './sorteio';
 import { agendar, chaveDia, DOMINADO_DIAS, hoje, type EstadoCard, type Nota } from './srs';
 
 export interface Dia {
-  /** respostas no dia */
+  /** respostas de cards de revisão */
   rev: number;
-  /** respostas que não foram "Errei" */
+  /** respostas de revisão que não foram "Errei" */
   ok: number;
   /** cards novos vistos pela primeira vez */
   novos: number;
+  /** questões respondidas */
+  q?: number;
+  /** questões acertadas */
+  qok?: number;
 }
 
+export interface EstadoQuestao {
+  /** vezes respondida */
+  n: number;
+  /** vezes acertada */
+  ok: number;
+  /** acertou na última vez? */
+  ultima: boolean;
+}
+
+export interface ResultadoSessao {
+  /** data/hora (ms) */
+  em: number;
+  filtro: string;
+  total: number;
+  acertos: number;
+}
+
+export type Sentido = 'desc' | 'termo';
+
 export interface Progresso {
-  v: 1;
+  v: 2;
   cards: Record<string, EstadoCard>;
+  questoes: Record<string, EstadoQuestao>;
+  sessoes: ResultadoSessao[];
   dias: Record<string, Dia>;
-  config: { novosPorDia: number };
+  config: { novosPorDia: number; sentido: Sentido };
 }
 
 const CHAVE = 'vade-cards:progresso';
+const MAX_SESSOES = 50;
 
 function vazio(): Progresso {
-  return { v: 1, cards: {}, dias: {}, config: { novosPorDia: 15 } };
+  return { v: 2, cards: {}, questoes: {}, sessoes: [], dias: {}, config: { novosPorDia: 15, sentido: 'desc' } };
+}
+
+export function validar(p: unknown): Progresso {
+  const o = p as Omit<Partial<Progresso>, 'v'> & { v?: number };
+  if (!o || typeof o !== 'object' || typeof o.dias !== 'object') {
+    throw new Error('Arquivo de progresso inválido.');
+  }
+  const base = vazio();
+  if (o.v === 1) {
+    // Versão 1 tinha outros cards: mantém só o histórico de dias e o ajuste de novos por dia.
+    return { ...base, dias: o.dias ?? {}, config: { ...base.config, novosPorDia: o.config?.novosPorDia ?? 15 } };
+  }
+  if (o.v !== 2) throw new Error('Arquivo de progresso inválido.');
+  return {
+    ...base,
+    ...o,
+    v: 2,
+    cards: o.cards ?? {},
+    questoes: o.questoes ?? {},
+    sessoes: o.sessoes ?? [],
+    config: { ...base.config, ...o.config },
+  };
 }
 
 export function carregar(): Progresso {
   try {
     const bruto = localStorage.getItem(CHAVE);
-    if (!bruto) return vazio();
-    return validar(JSON.parse(bruto));
+    return bruto ? validar(JSON.parse(bruto)) : vazio();
   } catch {
     return vazio();
   }
-}
-
-export function validar(p: unknown): Progresso {
-  const o = p as Progresso;
-  if (!o || o.v !== 1 || typeof o.cards !== 'object' || typeof o.dias !== 'object') {
-    throw new Error('Arquivo de progresso inválido.');
-  }
-  return { ...vazio(), ...o, config: { ...vazio().config, ...o.config } };
 }
 
 function salvar(p: Progresso) {
@@ -51,42 +92,60 @@ function salvar(p: Progresso) {
   }
 }
 
+function diaAtual(p: Progresso): [string, Dia] {
+  const chave = chaveDia(hoje());
+  return [chave, p.dias[chave] ?? { rev: 0, ok: 0, novos: 0 }];
+}
+
 export function useProgresso() {
   const [p, setP] = useState<Progresso>(carregar);
   useEffect(() => salvar(p), [p]);
 
-  // Atualiza se outra aba mudar o progresso.
   useEffect(() => {
     const ouvir = (e: StorageEvent) => e.key === CHAVE && setP(carregar());
     window.addEventListener('storage', ouvir);
     return () => window.removeEventListener('storage', ouvir);
   }, []);
 
-  function responder(card: Card, nota: Nota) {
+  function responderCard(card: CardRevisao, nota: Nota) {
     setP((atual) => {
-      const dia = hoje();
-      const chave = chaveDia(dia);
+      const [chave, d] = diaAtual(atual);
       const antes = atual.cards[card.id];
-      const d = atual.dias[chave] ?? { rev: 0, ok: 0, novos: 0 };
       return {
         ...atual,
-        cards: { ...atual.cards, [card.id]: agendar(antes, nota, dia) },
+        cards: { ...atual.cards, [card.id]: agendar(antes, nota, hoje()) },
         dias: {
           ...atual.dias,
-          [chave]: {
-            rev: d.rev + 1,
-            ok: d.ok + (nota > 0 ? 1 : 0),
-            novos: d.novos + (antes ? 0 : 1),
-          },
+          [chave]: { ...d, rev: d.rev + 1, ok: d.ok + (nota > 0 ? 1 : 0), novos: d.novos + (antes ? 0 : 1) },
         },
       };
     });
   }
 
-  return { p, setP, responder };
+  function responderQuestao(q: Questao, acertou: boolean) {
+    setP((atual) => {
+      const [chave, d] = diaAtual(atual);
+      const e = atual.questoes[q.id] ?? { n: 0, ok: 0, ultima: false };
+      return {
+        ...atual,
+        questoes: { ...atual.questoes, [q.id]: { n: e.n + 1, ok: e.ok + (acertou ? 1 : 0), ultima: acertou } },
+        dias: { ...atual.dias, [chave]: { ...d, q: (d.q ?? 0) + 1, qok: (d.qok ?? 0) + (acertou ? 1 : 0) } },
+      };
+    });
+  }
+
+  function registrarSessao(r: ResultadoSessao) {
+    setP((atual) => ({ ...atual, sessoes: [r, ...atual.sessoes].slice(0, MAX_SESSOES) }));
+  }
+
+  return { p, setP, responderCard, responderQuestao, registrarSessao };
 }
 
-// ---------- consultas ----------
+// ---------- revisão ----------
+
+function filtrar<T extends { d: string }>(lista: T[], filtro: Set<string> | null): T[] {
+  return filtro ? lista.filter((c) => filtro.has(c.d)) : lista;
+}
 
 export function novosRestantesHoje(p: Progresso): number {
   const feitos = p.dias[chaveDia(hoje())]?.novos ?? 0;
@@ -94,35 +153,23 @@ export function novosRestantesHoje(p: Progresso): number {
 }
 
 export function pendentes(p: Progresso, filtro: Set<string> | null, dia = hoje()) {
-  const lista = filtro ? CARDS.filter((c) => filtro.has(c.d)) : CARDS;
-  const revisar: Card[] = [];
-  const novos: Card[] = [];
-  for (const c of lista) {
+  const revisar: CardRevisao[] = [];
+  const novos: CardRevisao[] = [];
+  for (const c of filtrar(REVISAO, filtro)) {
     const e = p.cards[c.id];
     if (!e) novos.push(c);
     else if (e.due <= dia) revisar.push(c);
   }
-  revisar.sort((a, b) => p.cards[a.id].due - p.cards[b.id].due);
   return { revisar, novos };
 }
 
-function embaralhar<T>(lista: T[]): T[] {
-  const a = [...lista];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-/** Monta a fila de uma sessão: revisões vencidas + novos do dia (intercalados). */
-export function montarSessao(p: Progresso, filtro: Set<string> | null): Card[] {
+/** Sessão de revisão: cards vencidos + novos do dia, sorteados pelo peso do edital. */
+export function montarSessaoRevisao(p: Progresso, filtro: Set<string> | null): CardRevisao[] {
   const { revisar, novos } = pendentes(p, filtro);
-  const novosHoje = embaralhar(novos).slice(0, novosRestantesHoje(p));
-  const rev = embaralhar(revisar);
+  const novosHoje = sortearPonderado(novos, novosRestantesHoje(p));
+  const rev = ordenarPorPeso(revisar);
   if (!novosHoje.length) return rev;
-  // Intercala um novo a cada ~3 revisões, para não deixar os novos todos no fim.
-  const fila: Card[] = [];
+  const fila: CardRevisao[] = [];
   const passo = Math.max(1, Math.floor(rev.length / novosHoje.length));
   let n = 0;
   rev.forEach((c, i) => {
@@ -132,17 +179,46 @@ export function montarSessao(p: Progresso, filtro: Set<string> | null): Card[] {
   return [...fila, ...novosHoje.slice(n)];
 }
 
-/** Estudar adiantado: os próximos cards a vencer (ou novos, se não houver). */
-export function montarAdiantado(p: Progresso, filtro: Set<string> | null, qtd = 20): Card[] {
-  const lista = filtro ? CARDS.filter((c) => filtro.has(c.d)) : CARDS;
-  const vistos = lista.filter((c) => p.cards[c.id]).sort((a, b) => p.cards[a.id].due - p.cards[b.id].due);
-  const novos = embaralhar(lista.filter((c) => !p.cards[c.id]));
-  return embaralhar([...vistos.slice(0, qtd), ...novos].slice(0, qtd));
+/** Estudar adiantado: próximos a vencer e novos, também ponderados. */
+export function montarAdiantado(p: Progresso, filtro: Set<string> | null, qtd = 20): CardRevisao[] {
+  const lista = filtrar(REVISAO, filtro);
+  const dia = hoje();
+  return sortearPonderado(lista, qtd, (c) => {
+    const e = p.cards[c.id];
+    if (!e) return 50; // novos
+    return 40 - Math.min(40, e.due - dia); // vence logo = mais prioridade
+  });
 }
+
+// ---------- questões ----------
+
+export function montarSessaoQuestoes(
+  p: Progresso,
+  filtro: Set<string> | null,
+  qtd: number,
+  soErradas: boolean,
+): Questao[] {
+  let lista = filtrar(QUESTOES, filtro);
+  if (soErradas) lista = lista.filter((q) => p.questoes[q.id] && !p.questoes[q.id].ultima);
+  // Prioridade dentro de cada disciplina: erradas por último > nunca feitas > acertadas.
+  const prio = (q: Questao) => {
+    const e = p.questoes[q.id];
+    if (!e) return 2 + Math.random();
+    return (e.ultima ? 0 : 3) + Math.random();
+  };
+  return sortearPonderado(lista, qtd, prio);
+}
+
+/** Ordem embaralhada das alternativas, para a letra certa não ficar sempre na mesma posição. */
+export function ordemAlternativas(): number[] {
+  return embaralhar([0, 1, 2, 3]);
+}
+
+// ---------- estatísticas ----------
 
 export function resumoDisciplinas(p: Progresso, dia = hoje()) {
   return DISCIPLINAS.map((d) => {
-    const cards = CARDS.filter((c) => c.d === d.id);
+    const cards = REVISAO.filter((c) => c.d === d.id);
     let vistos = 0, dominados = 0, vencidos = 0, respostas = 0, acertos = 0;
     for (const c of cards) {
       const e = p.cards[c.id];
@@ -153,15 +229,32 @@ export function resumoDisciplinas(p: Progresso, dia = hoje()) {
       respostas += e.seen;
       acertos += e.correct;
     }
-    return { ...d, total: cards.length, vistos, dominados, vencidos, respostas, acertos };
+    const qs = QUESTOES.filter((q) => q.d === d.id);
+    let qFeitas = 0, qResp = 0, qOk = 0;
+    for (const q of qs) {
+      const e = p.questoes[q.id];
+      if (!e) continue;
+      qFeitas++;
+      qResp += e.n;
+      qOk += e.ok;
+    }
+    return {
+      ...d,
+      total: cards.length, vistos, dominados, vencidos, respostas, acertos,
+      qTotal: qs.length, qFeitas, qResp, qOk,
+    };
   });
 }
 
 export function sequencia(p: Progresso, dia = hoje()): number {
+  const ativo = (d: number) => {
+    const r = p.dias[chaveDia(d)];
+    return !!r && (r.rev > 0 || (r.q ?? 0) > 0);
+  };
   let d = dia;
-  if (!p.dias[chaveDia(d)]?.rev) d--; // ainda dá tempo de estudar hoje
+  if (!ativo(d)) d--; // ainda dá tempo de estudar hoje
   let n = 0;
-  while (p.dias[chaveDia(d)]?.rev) {
+  while (ativo(d)) {
     n++;
     d--;
   }

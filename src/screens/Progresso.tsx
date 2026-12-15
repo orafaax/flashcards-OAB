@@ -1,34 +1,38 @@
 import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import { CARDS } from '../data/cards';
+import { QUESTOES } from '../data/questoes';
+import { REVISAO } from '../data/revisao';
 import { chaveDia, hoje } from '../lib/srs';
-import { resumoDisciplinas, sequencia, validar, type Progresso } from '../lib/store';
+import { resumoDisciplinas, sequencia, validar, type Progresso as TProgresso } from '../lib/store';
 
 const OPCOES_NOVOS = [5, 10, 15, 20, 30];
 const DIAS_GRAFICO = 14;
 const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
 interface Props {
-  p: Progresso;
-  setP: Dispatch<SetStateAction<Progresso>>;
+  p: TProgresso;
+  setP: Dispatch<SetStateAction<TProgresso>>;
 }
 
-export function Estatisticas({ p, setP }: Props) {
+export function Progresso({ p, setP }: Props) {
   const resumo = useMemo(() => resumoDisciplinas(p), [p]);
   const arquivo = useRef<HTMLInputElement>(null);
   const [aviso, setAviso] = useState('');
 
-  const respostas = resumo.reduce((s, d) => s + d.respostas, 0);
-  const acertos = resumo.reduce((s, d) => s + d.acertos, 0);
-  const dominados = resumo.reduce((s, d) => s + d.dominados, 0);
-  const vistos = resumo.reduce((s, d) => s + d.vistos, 0);
+  const soma = (f: (d: (typeof resumo)[number]) => number) => resumo.reduce((s, d) => s + f(d), 0);
+  const revResp = soma((d) => d.respostas);
+  const revOk = soma((d) => d.acertos);
+  const dominados = soma((d) => d.dominados);
+  const qResp = soma((d) => d.qResp);
+  const qOk = soma((d) => d.qOk);
+  const qFeitas = soma((d) => d.qFeitas);
 
   const d0 = hoje();
   const dias = Array.from({ length: DIAS_GRAFICO }, (_, i) => {
     const dia = d0 - (DIAS_GRAFICO - 1 - i);
-    const reg = p.dias[chaveDia(dia)];
-    return { dia, rev: reg?.rev ?? 0, ok: reg?.ok ?? 0 };
+    const r = p.dias[chaveDia(dia)];
+    return { dia, rev: r?.rev ?? 0, q: r?.q ?? 0 };
   });
-  const maximo = Math.max(1, ...dias.map((d) => d.rev));
+  const maximo = Math.max(1, ...dias.map((d) => d.rev + d.q));
 
   function exportar() {
     const blob = new Blob([JSON.stringify(p)], { type: 'application/json' });
@@ -54,65 +58,72 @@ export function Estatisticas({ p, setP }: Props) {
   }
 
   function zerar() {
-    if (confirm('Apagar todo o seu progresso? Isso não pode ser desfeito.')) {
-      setP((a) => ({ v: 1, cards: {}, dias: {}, config: a.config }));
+    if (confirm('Apagar todo o seu progresso de revisão e de questões? Isso não pode ser desfeito.')) {
+      setP((a) => ({ v: 2, cards: {}, questoes: {}, sessoes: [], dias: {}, config: a.config }));
       setAviso('Progresso apagado.');
     }
   }
+
+  const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—');
 
   return (
     <>
       <header className="topo">
         <div>
+          <p className="sobretitulo">Vade Cards · OAB 1ª fase</p>
           <h1 className="marca">Progresso</h1>
-          <p className="sub">{CARDS.length} cards em {resumo.length} disciplinas</p>
         </div>
       </header>
 
       <section className="blocos">
         <div className="bloco"><strong>{sequencia(p)}</strong><span>dias seguidos</span></div>
-        <div className="bloco"><strong>{respostas ? Math.round((acertos / respostas) * 100) : 0}%</strong><span>de acerto</span></div>
-        <div className="bloco"><strong>{vistos}</strong><span>cards vistos</span></div>
-        <div className="bloco"><strong>{dominados}</strong><span>dominados</span></div>
+        <div className="bloco"><strong>{dominados}<small>/{REVISAO.length}</small></strong><span>cards dominados</span></div>
+        <div className="bloco"><strong>{pct(revOk, revResp)}</strong><span>acerto na revisão</span></div>
+        <div className="bloco"><strong>{pct(qOk, qResp)}</strong><span>acerto nas questões ({qFeitas}/{QUESTOES.length})</span></div>
       </section>
 
       <section>
         <h2>Últimos {DIAS_GRAFICO} dias</h2>
-        <div className="grafico" role="img" aria-label="Respostas por dia nos últimos 14 dias">
+        <div className="grafico" role="img" aria-label="Cards e questões respondidos por dia nos últimos 14 dias">
           {dias.map((d) => (
-            <div key={d.dia} className="coluna" title={`${chaveDia(d.dia)}: ${d.rev} respostas, ${d.ok} acertos`}>
-              <span className="valor">{d.rev || ''}</span>
-              <div className="pilha" style={{ height: `${(d.rev / maximo) * 100}%` }}>
-                <span className="erro" style={{ flex: d.rev - d.ok }} />
-                <span className="ok" style={{ flex: d.ok }} />
+            <div key={d.dia} className="coluna" title={`${chaveDia(d.dia)}: ${d.rev} cards, ${d.q} questões`}>
+              <span className="valor">{d.rev + d.q || ''}</span>
+              <div className="pilha" style={{ height: `${((d.rev + d.q) / maximo) * 100}%` }}>
+                <span className="q" style={{ flex: d.q }} />
+                <span className="rev" style={{ flex: d.rev }} />
               </div>
               <span className="dia-rot">{SEMANA[new Date(d.dia * 864e5).getUTCDay()]}</span>
             </div>
           ))}
         </div>
-        <p className="legenda"><span><i className="ok" /> acertos</span><span><i className="erro" /> erros</span></p>
+        <p className="legenda"><span><i className="rev" /> cards de revisão</span><span><i className="q" /> questões</span></p>
       </section>
 
       <section>
         <h2>Por disciplina</h2>
-        <ul className="tabela-disc">
+        <div className="tabela-cab"><span>Disciplina</span><span>Revisão</span><span>Questões</span></div>
+        <ul className="tabela-disc tres">
           {resumo.map((d) => (
             <li key={d.id}>
-              <span className="nome">{d.curto}</span>
-              <span className="barra" aria-hidden>
+              <span className="nome">{d.curto} <small>{d.peso}</small></span>
+              <span className="barra" aria-label={`${d.dominados} dominados, ${d.vistos} vistos de ${d.total}`}>
                 <span className="dominado" style={{ width: `${(d.dominados / d.total) * 100}%` }} />
                 <span className="visto" style={{ width: `${((d.vistos - d.dominados) / d.total) * 100}%` }} />
               </span>
-              <span className="pct">{d.respostas ? `${Math.round((d.acertos / d.respostas) * 100)}%` : '—'}</span>
+              <span className="pct">{pct(d.qOk, d.qResp)}</span>
             </li>
           ))}
         </ul>
-        <p className="legenda"><span><i className="dominado" /> dominado (revisão a 21+ dias)</span><span><i className="visto" /> em estudo</span><span>% = taxa de acerto</span></p>
+        <p className="legenda">
+          <span><i className="dominado" /> dominado (revisão a 21+ dias)</span>
+          <span><i className="visto" /> em estudo</span>
+          <span>número = questões na prova</span>
+        </p>
       </section>
 
       <section>
         <h2>Ajustes</h2>
-        <p className="rotulo">Cards novos por dia</p>
+        <p className="rotulo">Cards novos de revisão por dia</p>
         <div className="segmento">
           {OPCOES_NOVOS.map((n) => (
             <button
@@ -137,7 +148,9 @@ export function Estatisticas({ p, setP }: Props) {
       </section>
 
       <p className="rodape">
-        Os cards resumem a legislação e a jurisprudência para revisão rápida. Confira sempre o texto atualizado da lei.
+        Conteúdo revisado em dezembro de 2026, com as leis em vigor nessa data (incluindo as Leis 15.272/2025,
+        15.438/2026 e 15.472/2026). As questões são autorais, no estilo da FGV, e não são de provas oficiais.
+        Confira sempre o texto atualizado da lei.
       </p>
     </>
   );

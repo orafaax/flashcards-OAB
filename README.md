@@ -1,26 +1,54 @@
 # Vade Cards — revisão da OAB 1ª fase
 
-App de celular (PWA) com flash cards para revisar as disciplinas da 1ª fase do Exame de Ordem.
-Funciona no iPhone e no Android, sem loja de aplicativos e sem internet depois de instalado.
+App de celular (PWA) para revisar a 1ª fase do Exame de Ordem. Funciona no iPhone e no Android,
+sem loja de aplicativos e sem internet depois de instalado. Visual em vermelho e azul, com fundo neutro.
 
-- **171 cards** em 17 disciplinas, cada um com a base legal (artigo, súmula ou tema).
-- **Repetição espaçada:** depois de ver a resposta, você marca *Errei*, *Difícil*, *Bom* ou *Fácil*. O app agenda a próxima revisão de cada card: o que você erra volta logo, e o que você sabe bem demora mais a voltar.
-- **Filtro por disciplina:** estude todas, só algumas ou toque numa disciplina para revisar só ela.
-- **Progresso:** dias seguidos estudando, taxa de acerto, cards dominados, gráfico dos últimos 14 dias e desempenho por disciplina.
-- **Dados:** ficam só no aparelho. Na aba *Progresso* dá para exportar e importar um arquivo de backup.
+## Abas
 
-## Como funciona a revisão
+**Revisão:** 169 cards curtos, focados em palavras-chave, em 20 disciplinas.
+- Na frente aparece a **descrição** (palavras-chave) e no verso o **item** (instituto, regra ou prazo). Um botão troca a ordem: item na frente e descrição no verso. Dá para trocar na tela inicial ou durante o estudo.
+- O botão **(i)** no canto do card abre a explicação detalhada e a base legal.
+- **Repetição espaçada:** depois de virar, você marca *Errei*, *Difícil*, *Bom* ou *Fácil*, e o app agenda a próxima revisão.
 
-| Botão | Card novo | Card já estudado |
-|---|---|---|
-| Errei | volta nesta sessão | volta nesta sessão e reinicia o intervalo |
-| Difícil | amanhã | intervalo × 1,2 |
-| Bom | 2 dias | intervalo × fator de facilidade (começa em 2,5) |
-| Fácil | 4 dias | intervalo × fator × 1,3 |
+**Questões:** 72 questões no estilo da FGV, com caso concreto e 4 alternativas.
+- Você marca a alternativa e confirma. O app diz na hora se está **certo ou errado**, mostra a correta e explica.
+- As alternativas mudam de ordem a cada vez. Primeiro vêm as que você errou e as que nunca fez. Dá para refazer só as erradas.
+- No fim aparece um **relatório**: nota, acertos por disciplina e a lista de questões, cada uma com sua resposta, a correta e a explicação.
 
-Um card é **dominado** quando o intervalo chega a 21 dias. O número de cards novos por dia (padrão 15) é ajustável.
+**Progresso:** dias seguidos, cards dominados, acerto na revisão e nas questões, gráfico de 14 dias,
+desempenho por disciplina, ajustes e backup do progresso em arquivo.
 
-No computador: **espaço** mostra a resposta e **1 a 4** escolhem o botão.
+> As questões são **autorais**, no estilo da FGV. Não são questões oficiais de provas anteriores.
+
+## Peso das disciplinas (filtro "Todas")
+
+As duas abas têm filtro por disciplina. Com **Todas** (ou várias disciplinas marcadas), o sorteio segue
+o número de questões de cada disciplina na prova de 80 questões:
+
+| Questões | Disciplinas |
+|---|---|
+| 8 | Ética |
+| 6 | Constitucional, Civil, Processo Civil, Penal, Processo Penal |
+| 5 | Trabalho, Processo do Trabalho, Administrativo, Tributário |
+| 4 | Empresarial |
+| 2 | Direitos Humanos, ECA, Consumidor, Ambiental, Internacional, Filosofia, Eleitoral, Financeiro, Previdenciário |
+
+O edital não fixa esses números, mas a FGV repete essa divisão desde o 38º Exame, quando entraram
+Eleitoral, Financeiro e Previdenciário. Se ela mudar, altere `peso` em `src/data/disciplinas.ts`.
+
+Na prática, Ética aparece cerca de 4 vezes mais que uma disciplina de 2 questões: em cada sorteio, a disciplina
+é escolhida com probabilidade proporcional ao peso. Na revisão, isso vale para os cards novos do dia e para a
+ordem dos cards a revisar.
+
+## Atualização do conteúdo
+
+Revisado em dezembro de 2026. Inclui, entre outras:
+- **Lei 15.472/2026:** os honorários advocatícios passam a ter natureza alimentar expressa no Estatuto.
+- **Lei 15.438/2026:** prazo de queixa e representação de 12 meses em violência doméstica contra a mulher.
+- **Lei 15.272/2025:** veda prisão preventiva fundada só na gravidade abstrata do crime.
+- Reforma tributária (EC 132/2023 e LC 214/2025) e a situação do projeto do novo Código Civil (PL 4/2025, ainda não aprovado).
+
+No computador: **espaço** vira o card, **1 a 4** escolhem a nota e **i** abre a explicação. Nas questões, **A a D** marcam e **Enter** confirma.
 
 ## Colocar no ar (GitHub Pages)
 
@@ -44,18 +72,20 @@ npm run build    # gera a pasta dist/
 
 | Arquivo | O que tem |
 |---|---|
-| `src/data/cards.ts` | Todos os cards, por disciplina |
-| `src/data/disciplinas.ts` | Lista de disciplinas |
+| `src/data/revisao.ts` | Cards de revisão (item, descrição, explicação, base legal) |
+| `src/data/questoes.ts` | Questões (enunciado, alternativas, correta, explicação) |
+| `src/data/disciplinas.ts` | Disciplinas e peso no edital |
+| `src/lib/sorteio.ts` | Sorteio ponderado pelo peso do edital |
 | `src/lib/srs.ts` | Algoritmo de repetição espaçada |
 | `src/lib/store.ts` | Progresso salvo no aparelho, montagem das sessões e estatísticas |
-| `src/screens/` | Telas: Estudar, sessão de estudo e Progresso |
+| `src/screens/` | Telas: Revisão, Questões (com relatório) e Progresso |
 
 ### Adicionar ou corrigir cards
 
-Em `src/data/cards.ts`, cada card é `['pergunta', 'resposta', 'base legal']`. O progresso é guardado pela posição do card na lista (ex.: `etica-03`), então:
+Em `src/data/revisao.ts`, cada card é `['item', 'descrição curta · com · palavras-chave', 'explicação detalhada', 'base legal']` (o separador ` · ` vira tópicos no card). Em `src/data/questoes.ts`, cada questão é `['enunciado', [A, B, C, D], índice da correta, 'explicação', 'base legal']`. O progresso é guardado pela posição na lista (ex.: `r-etica-03`, `q-etica-03`), então:
 
-- **adicione** cards novos sempre no **fim** da lista da disciplina;
+- **adicione** itens novos sempre no **fim** da lista da disciplina;
 - **corrija** o texto no próprio lugar;
-- **não apague nem reordene** cards existentes (isso embaralharia o progresso de quem já estudou).
+- **não apague nem reordene** itens existentes (isso embaralharia o progresso de quem já estudou).
 
 > Os cards são um resumo para revisão. Confira sempre o texto atualizado da lei e a jurisprudência mais recente.
