@@ -115,15 +115,18 @@ export function distratores(l: Extract<Trecho, { t: 'lac' }>, card: CardRevisao,
       embaralhar(FRACOES).forEach(add);
       return out;
     }
+    // Só valores da mesma unidade e de ordem de grandeza parecida (evita "210 anos").
+    const perto = (x: number) => x >= num.v / 3 && x <= num.v * 3;
     const mesmos = todas.filter((x) => {
       const o = lerNumero(x.certo);
-      return o && !o.fr && o.u === num.u;
+      return o && !o.fr && o.u === num.u && perto(o.v);
     });
     embaralhar(mesmos.map((x) => x.certo)).slice(0, 2).forEach(add);
     const v = num.v;
-    const cand = [v * 2, v / 2, v + (v < 10 ? 1 : 5), v * 3, v - (v <= 10 ? 1 : 5), v + (v < 10 ? 2 : 10), v * 4]
+    const cand = [v + (v < 10 ? 1 : 5), v - (v <= 10 ? 1 : 5), v * 2, v / 2, v + (v < 10 ? 2 : 10), v - (v <= 20 ? 2 : 10)]
       .filter((x) => x > 0 && Number.isInteger(x) && x !== v && (num.u !== '%' || x <= 100));
-    embaralhar(cand).forEach((x) => add(escrever(x, num.u)));
+    embaralhar(cand.slice(0, 4)).forEach((x) => add(escrever(x, num.u)));
+    cand.slice(4).forEach((x) => add(escrever(x, num.u)));
     return out;
   }
   const textos = todas.filter((x) => !lerNumero(x.certo) && mesmaForma(x.certo, l.certo));
