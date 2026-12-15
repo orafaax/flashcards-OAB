@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { DISC_POR_ID, DISCIPLINAS } from '../data/disciplinas';
-import type { Questao } from '../data/questoes';
+import { EXAMES, type Questao } from '../data/questoes';
 import { ordemAlternativas, type ResultadoSessao } from '../lib/store';
 import { IconeCheck, IconeFechar, IconeX } from '../icones';
 
@@ -25,7 +25,8 @@ interface Props {
 }
 
 export function SessaoQuestoes({ titulo, fila, responder, registrar, refazer, sair }: Props) {
-  const [ordens] = useState(() => fila.map(() => ordemAlternativas()));
+  // Questões oficiais mantêm a ordem da prova (a letra bate com o gabarito da FGV).
+  const [ordens] = useState(() => fila.map((q) => (q.exame ? [0, 1, 2, 3] : ordemAlternativas())));
   const [i, setI] = useState(0);
   const [escolha, setEscolha] = useState<number | null>(null); // posição na tela
   const [confirmada, setConfirmada] = useState(false);
@@ -90,7 +91,11 @@ export function SessaoQuestoes({ titulo, fila, responder, registrar, refazer, sa
       <article className="questao" key={q.id + i}>
         <div className="cartao-meta">
           <span className="tag">{disc?.nome}</span>
-          <span className="tag">Questão {i + 1}</span>
+          {q.exame ? (
+            <span className="tag oficial">FGV · {q.exame}º Exame ({EXAMES[q.exame]}) · nº {q.numero}</span>
+          ) : (
+            <span className="tag">Autoral</span>
+          )}
         </div>
         <p className="enunciado">{q.enunciado}</p>
 
@@ -128,8 +133,14 @@ export function SessaoQuestoes({ titulo, fila, responder, registrar, refazer, sa
               {acertou ? <IconeCheck tamanho={20} /> : <IconeX tamanho={20} />}
               {acertou ? 'Certo!' : `Errado. A resposta é a letra ${LETRAS[ordem.indexOf(q.correta)]}.`}
             </p>
-            <p>{q.explicacao}</p>
-            <p className="ref">{q.ref}</p>
+            {q.explicacao ? (
+              <>
+                <p>{q.explicacao}</p>
+                <p className="ref">{q.ref}</p>
+              </>
+            ) : (
+              <p className="ref">Gabarito definitivo da FGV · {q.exame}º Exame, questão {q.numero}.</p>
+            )}
           </div>
         )}
       </article>
@@ -229,8 +240,8 @@ function Relatorio({ titulo, respostas, refazer, sair }: {
                   {!r.acertou && (
                     <p><strong>Correta ({LETRAS[r.ordem.indexOf(r.q.correta)]}):</strong> {r.q.alternativas[r.q.correta]}</p>
                   )}
-                  <p>{r.q.explicacao}</p>
-                  <p className="ref">{r.q.ref}</p>
+                  {r.q.explicacao && <p>{r.q.explicacao}</p>}
+                  <p className="ref">{r.q.ref ?? `Gabarito oficial · ${r.q.exame}º Exame, questão ${r.q.numero}`}</p>
                 </div>
               )}
             </li>

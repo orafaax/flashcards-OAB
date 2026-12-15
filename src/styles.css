@@ -179,7 +179,8 @@ ul.lado-desc li::before { content: ''; position: absolute; left: 0; top: 0.55em;
 
 /* ---------- questões ---------- */
 .questao { flex: 1; animation: entra 0.25s ease; }
-.enunciado { font-size: 1.08rem; line-height: 1.55; margin: 16px 0 18px; font-weight: 500; }
+.enunciado { font-size: 1.08rem; line-height: 1.55; margin: 16px 0 18px; font-weight: 500; white-space: pre-line; }
+.tag.oficial { background: var(--azul); color: #fff; }
 .alternativas { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .alt { width: 100%; display: flex; align-items: flex-start; gap: 12px; text-align: left; background: var(--cartao); border: 1.5px solid var(--linha); border-radius: 14px; padding: 12px 14px; line-height: 1.45; }
 .alt .letra { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 0.9rem; background: var(--fundo); color: var(--azul-medio); }

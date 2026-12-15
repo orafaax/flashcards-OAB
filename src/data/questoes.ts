@@ -1,3 +1,5 @@
+import fgv from './fgv.json';
+
 export interface Questao {
   id: string;
   d: string;
@@ -5,9 +7,30 @@ export interface Questao {
   alternativas: [string, string, string, string];
   /** índice da alternativa correta (0 = A) */
   correta: number;
-  explicacao: string;
-  ref: string;
+  /** explicação (só nas autorais) */
+  explicacao?: string;
+  ref?: string;
+  /** questão de prova oficial da FGV: número do exame e da questão */
+  exame?: number;
+  numero?: number;
 }
+
+/** Mês/ano de aplicação de cada Exame de Ordem incluído. */
+export const EXAMES: Record<string, string> = fgv.exames;
+
+/** Questões oficiais da 1ª fase (35º ao 47º Exame), com o gabarito definitivo da FGV.
+ * Ficaram de fora as anuladas e as que a lei posterior tornou desatualizadas. */
+const OFICIAIS: Questao[] = (fgv.q as [number, number, string, string, string[], number][]).map(
+  ([exame, numero, d, enunciado, alternativas, correta]) => ({
+    id: `fgv-${exame}-${String(numero).padStart(2, '0')}`,
+    d,
+    enunciado,
+    alternativas: alternativas as Questao['alternativas'],
+    correta,
+    exame,
+    numero,
+  }),
+);
 
 // Questões autorais no estilo da FGV (caso concreto + 4 alternativas). Não são questões
 // oficiais de provas anteriores. Mesma regra dos cards: acrescente sempre no fim da lista
@@ -940,7 +963,7 @@ const bruto: Record<string, Q[]> = {
   ],
 };
 
-export const QUESTOES: Questao[] = Object.entries(bruto).flatMap(([d, lista]) =>
+export const AUTORAIS: Questao[] = Object.entries(bruto).flatMap(([d, lista]) =>
   lista.map(([enunciado, alternativas, correta, explicacao, ref], i) => ({
     id: `q-${d}-${String(i + 1).padStart(2, '0')}`,
     d,
@@ -951,3 +974,13 @@ export const QUESTOES: Questao[] = Object.entries(bruto).flatMap(([d, lista]) =>
     ref,
   })),
 );
+
+export { OFICIAIS };
+export const QUESTOES: Questao[] = [...OFICIAIS, ...AUTORAIS];
+
+export type Origem = 'todas' | 'fgv' | 'autorais';
+export function porOrigem(lista: Questao[], origem: Origem) {
+  if (origem === 'fgv') return lista.filter((q) => q.exame);
+  if (origem === 'autorais') return lista.filter((q) => !q.exame);
+  return lista;
+}

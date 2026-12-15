@@ -16,7 +16,14 @@ export default defineConfig({
   resolve: artefato
     ? { alias: { './fontes': fileURLToPath(new URL('./src/fontes-vazio.ts', import.meta.url)) } }
     : undefined,
-  build: artefato ? { outDir: 'dist-claude' } : undefined,
+  build: {
+    ...(artefato ? { outDir: 'dist-claude' } : {}),
+    // Os bancos de cards e questões ficam num arquivo separado do código do app.
+    chunkSizeWarningLimit: 4000,
+    rollupOptions: {
+      output: { manualChunks: (id: string) => (id.includes('/src/data/') ? 'dados' : undefined) },
+    },
+  },
   plugins: [
     react(),
     artefato && {
@@ -43,7 +50,10 @@ export default defineConfig({
           { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+      },
     }),
   ],
 });

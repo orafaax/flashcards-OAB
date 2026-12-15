@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DISCIPLINAS } from '../data/disciplinas';
-import { QUESTOES, type Questao } from '../data/questoes';
+import { QUESTOES, porOrigem, type Origem, type Questao } from '../data/questoes';
 import { REVISAO, type CardRevisao } from '../data/revisao';
 import { embaralhar, ordenarPorPeso, sortearPonderado } from './sorteio';
 import { agendar, chaveDia, DOMINADO_DIAS, hoje, type EstadoCard, type Nota } from './srs';
@@ -197,8 +197,9 @@ export function montarSessaoQuestoes(
   filtro: Set<string> | null,
   qtd: number,
   soErradas: boolean,
+  origem: Origem = 'todas',
 ): Questao[] {
-  let lista = filtrar(QUESTOES, filtro);
+  let lista = porOrigem(filtrar(QUESTOES, filtro), origem);
   if (soErradas) lista = lista.filter((q) => p.questoes[q.id] && !p.questoes[q.id].ultima);
   // Prioridade dentro de cada disciplina: erradas por último > nunca feitas > acertadas.
   const prio = (q: Questao) => {

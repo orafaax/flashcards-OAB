@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Sessao } from '../App';
 import { Filtro, useFiltro } from '../components/Filtro';
-import { QUESTOES } from '../data/questoes';
+import { OFICIAIS, QUESTOES, porOrigem, type Origem } from '../data/questoes';
 import { montarSessaoQuestoes, type Progresso } from '../lib/store';
 
 const QUANTIDADES = [10, 20, 40, 0]; // 0 = todas
@@ -14,10 +14,17 @@ export function Questoes({ p, iniciar }: { p: Progresso; iniciar: (s: Sessao) =>
   const { filtro, setFiltro, conjunto, nome } = useFiltro('vade-cards:filtro-questoes');
   const [qtd, setQtd] = useState(10);
   const [soErradas, setSoErradas] = useState(false);
+  const [origem, setOrigemEstado] = useState<Origem>(
+    () => (localStorage.getItem('vade-cards:origem') as Origem | null) ?? 'todas',
+  );
+  function setOrigem(o: Origem) {
+    setOrigemEstado(o);
+    localStorage.setItem('vade-cards:origem', o);
+  }
 
   const disponiveis = useMemo(
-    () => (conjunto ? QUESTOES.filter((q) => conjunto.has(q.d)) : QUESTOES),
-    [conjunto],
+    () => porOrigem(conjunto ? QUESTOES.filter((q) => conjunto.has(q.d)) : QUESTOES, origem),
+    [conjunto, origem],
   );
   const erradas = disponiveis.filter((q) => p.questoes[q.id] && !p.questoes[q.id].ultima).length;
   const feitas = disponiveis.filter((q) => p.questoes[q.id]).length;
@@ -29,7 +36,7 @@ export function Questoes({ p, iniciar }: { p: Progresso; iniciar: (s: Sessao) =>
   const ok = todas.reduce((s, e) => s + e.ok, 0);
 
   function comecar() {
-    const fila = montarSessaoQuestoes(p, conjunto, qtd === 0 ? Infinity : qtd, soErradas);
+    const fila = montarSessaoQuestoes(p, conjunto, qtd === 0 ? Infinity : qtd, soErradas, origem);
     iniciar({ tipo: 'questoes', titulo: nome, fila });
   }
 
@@ -55,6 +62,25 @@ export function Questoes({ p, iniciar }: { p: Progresso; iniciar: (s: Sessao) =>
       </section>
 
       <section>
+        <h2>De onde vêm as questões</h2>
+        <div className="segmento">
+          {([
+            ['todas', 'Todas'],
+            ['fgv', 'Provas da FGV'],
+            ['autorais', 'Autorais'],
+          ] as [Origem, string][]).map(([o, rotulo]) => (
+            <button key={o} className={origem === o ? 'on' : ''} onClick={() => setOrigem(o)}>
+              {rotulo}
+            </button>
+          ))}
+        </div>
+        <p className="ajuda">
+          {OFICIAIS.length} questões oficiais do 35º ao 47º Exame, com o gabarito definitivo da FGV (sem as anuladas e
+          as desatualizadas pela lei), mais questões autorais no mesmo estilo, com explicação.
+        </p>
+      </section>
+
+      <section>
         <h2>Quantas questões</h2>
         <div className="segmento">
           {QUANTIDADES.map((n) => (
@@ -68,8 +94,8 @@ export function Questoes({ p, iniciar }: { p: Progresso; iniciar: (s: Sessao) =>
           <span>Só as que errei da última vez ({erradas})</span>
         </label>
         <p className="ajuda">
-          Questões autorais no estilo da FGV: caso concreto e 4 alternativas. Primeiro vêm as que você errou e as que
-          nunca fez. As alternativas mudam de ordem a cada vez.
+          Primeiro vêm as que você errou e as que nunca fez. Nas autorais, as alternativas mudam de ordem a cada vez;
+          nas oficiais, ficam como na prova.
         </p>
       </section>
 
