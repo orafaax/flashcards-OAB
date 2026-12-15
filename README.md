@@ -53,7 +53,7 @@ No computador: **espaço** vira o card, **1 a 4** escolhem a nota e **i** abre a
 ## Colocar no ar (GitHub Pages)
 
 1. No repositório, abra **Settings › Pages** e, em *Build and deployment › Source*, escolha **GitHub Actions**.
-2. A cada envio para a `main`, o app é publicado em `https://SEU-USUARIO.github.io/oab-flashcards/`.
+2. A cada envio para a `main`, o app é publicado em `https://SEU-USUARIO.github.io/flashcards-OAB/`.
 
 > O GitHub Pages só publica repositórios **privados** em planos pagos (GitHub Pro). No plano gratuito, torne o repositório público em *Settings › General › Danger Zone*.
 
