@@ -7,13 +7,15 @@ import { EstudoRevisao } from './screens/EstudoRevisao';
 import { Questoes } from './screens/Questoes';
 import { SessaoQuestoes } from './screens/SessaoQuestoes';
 import { Progresso } from './screens/Progresso';
+import { Treino, type ModoTreino } from './screens/Treino';
 import { IconeCards, IconeGrafico, IconeQuestoes } from './icones';
 
 type Aba = 'revisao' | 'questoes' | 'progresso';
 
 export type Sessao =
   | { tipo: 'revisao'; titulo: string; fila: CardRevisao[] }
-  | { tipo: 'questoes'; titulo: string; fila: Questao[] };
+  | { tipo: 'questoes'; titulo: string; fila: Questao[] }
+  | { tipo: 'treino'; modo: ModoTreino; titulo: string; fila: CardRevisao[] };
 
 const ABAS: { id: Aba; rotulo: string; Icone: () => JSX.Element }[] = [
   { id: 'revisao', rotulo: 'Revisão', Icone: IconeCards },
@@ -35,6 +37,18 @@ export default function App() {
         filaInicial={sessao.fila}
         responder={prog.responderCard}
         setSentido={(s) => setP((a) => ({ ...a, config: { ...a.config, sentido: s } }))}
+        sair={() => setSessao(null)}
+      />
+    );
+  }
+  if (sessao?.tipo === 'treino') {
+    return (
+      <Treino
+        key={sessao.fila.map((c) => c.id).join()}
+        modo={sessao.modo}
+        titulo={sessao.titulo}
+        fila={sessao.fila}
+        responder={prog.responderCard}
         sair={() => setSessao(null)}
       />
     );

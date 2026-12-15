@@ -3,7 +3,7 @@ import type { Sessao } from '../App';
 import { Filtro, useFiltro } from '../components/Filtro';
 import { REVISAO } from '../data/revisao';
 import {
-  montarAdiantado, montarSessaoRevisao, novosRestantesHoje, pendentes, resumoDisciplinas, sequencia,
+  montarAdiantado, montarSessaoRevisao, montarTreino, novosRestantesHoje, pendentes, resumoDisciplinas, sequencia,
   type Progresso, type Sentido,
 } from '../lib/store';
 import { IconeChama } from '../icones';
@@ -64,6 +64,21 @@ export function Revisao({ p, setP, iniciar }: Props) {
             </button>
           </>
         )}
+      </section>
+
+      <section>
+        <h2>Outros jeitos de treinar</h2>
+        <div className="modos">
+          <button className="modo" onClick={() => iniciar({ tipo: 'treino', modo: 'lacuna', titulo: nome, fila: montarTreino(p, conjunto) })}>
+            <span className="modo-icone" aria-hidden>__</span>
+            <span><strong>Completar lacuna</strong><small>Esconde a palavra-chave e você escolhe a certa</small></span>
+          </button>
+          <button className="modo" onClick={() => iniciar({ tipo: 'treino', modo: 'ce', titulo: nome, fila: montarTreino(p, conjunto) })}>
+            <span className="modo-icone" aria-hidden>C/E</span>
+            <span><strong>Certo ou errado</strong><small>Às vezes trocamos um detalhe: ache a pegadinha</small></span>
+          </button>
+        </div>
+        <p className="ajuda">15 itens por rodada, com o mesmo filtro de disciplinas. O resultado também conta para a revisão espaçada.</p>
       </section>
 
       <section>

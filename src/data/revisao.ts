@@ -1,3 +1,5 @@
+import { EXTRAS } from './cards';
+
 export interface CardRevisao {
   id: string;
   /** id da disciplina */
@@ -10,13 +12,21 @@ export interface CardRevisao {
   exp: string;
   /** base legal ou fonte */
   ref: string;
+  /** dica para memorizar (sigla, associação) */
+  dica?: string;
+  /** exemplo prático de uma linha */
+  ex?: string;
 }
+
+/** [termo, descrição, explicação, base legal, dica?, exemplo?]. Na descrição,
+ * {resposta|errada1|errada2} marca a palavra-chave (veja src/lib/lacunas.ts). */
+export type CardBruto = [string, string, string, string, string?, string?];
 
 // O id de cada card é gerado pela posição na lista (ex.: "r-etica-03") e o progresso é
 // guardado por esse id. Para adicionar cards, coloque-os SEMPRE no fim da lista da
 // disciplina; não apague nem reordene os existentes (corrija o texto no lugar).
-// Formato: [termo, descrição curta, explicação detalhada, base legal]
-const bruto: Record<string, [string, string, string, string][]> = {
+// Formato: CardBruto (acima). Os cards novos ficam em src/data/cards/<disciplina>.ts.
+const bruto: Record<string, CardBruto[]> = {
   etica: [
     [
       'Requisitos da inscrição como advogado',
@@ -1092,13 +1102,19 @@ const bruto: Record<string, [string, string, string, string][]> = {
   ],
 };
 
+// Cards novos entram depois dos originais da mesma disciplina, então os ids antigos
+// (e o progresso guardado) continuam valendo.
+for (const [d, lista] of Object.entries(EXTRAS)) bruto[d] = [...(bruto[d] ?? []), ...lista];
+
 export const REVISAO: CardRevisao[] = Object.entries(bruto).flatMap(([d, lista]) =>
-  lista.map(([termo, desc, exp, ref], i) => ({
+  lista.map(([termo, desc, exp, ref, dica, ex], i) => ({
     id: `r-${d}-${String(i + 1).padStart(2, '0')}`,
     d,
     termo,
     desc,
     exp,
     ref,
+    dica: dica || undefined,
+    ex: ex || undefined,
   })),
 );

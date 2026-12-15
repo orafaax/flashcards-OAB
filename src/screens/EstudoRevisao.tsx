@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Folha } from '../components/Folha';
+import { TextoCard } from '../components/TextoCard';
 import { DISC_POR_ID } from '../data/disciplinas';
 import type { CardRevisao } from '../data/revisao';
 import { agendar, hoje, rotuloIntervalo, type Nota } from '../lib/srs';
@@ -23,12 +24,16 @@ interface Props {
 }
 
 function Descricao({ texto }: { texto: string }) {
-  const partes = texto.split(' · ');
-  if (partes.length === 1) return <p className="lado-desc">{texto}</p>;
+  return <TextoCard desc={texto} />;
+}
+
+export function DicaExemplo({ card }: { card: CardRevisao }) {
+  if (!card.dica && !card.ex) return null;
   return (
-    <ul className="lado-desc">
-      {partes.map((t) => <li key={t}>{t}</li>)}
-    </ul>
+    <div className="dica-ex">
+      {card.dica && <p className="dica"><span>Para lembrar</span>{card.dica}</p>}
+      {card.ex && <p className="exemplo"><span>Na prática</span>{card.ex}</p>}
+    </div>
   );
 }
 
@@ -144,6 +149,7 @@ export function EstudoRevisao({ p, titulo, filaInicial, responder, setSentido, s
         {virado && (
           <div className="verso">
             {frenteDesc ? <p className="lado-termo">{atual.termo}</p> : <Descricao texto={atual.desc} />}
+            <DicaExemplo card={atual} />
             <p className="ref">{atual.ref}</p>
           </div>
         )}
@@ -169,6 +175,7 @@ export function EstudoRevisao({ p, titulo, filaInicial, responder, setSentido, s
 
       <Folha titulo={atual.termo} aberta={info} fechar={() => setInfo(false)}>
         <p className="explicacao">{atual.exp}</p>
+        {atual.ex && <p className="exemplo"><span>Na prática</span>{atual.ex}</p>}
         <p className="ref">{atual.ref}</p>
       </Folha>
     </div>

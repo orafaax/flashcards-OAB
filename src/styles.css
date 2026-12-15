@@ -277,3 +277,33 @@ ul.lado-desc li::before { content: ''; position: absolute; left: 0; top: 0.55em;
 .rodape { font-size: 0.8rem; color: var(--tinta-2); margin-top: 32px; line-height: 1.45; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* palavras-chave, lacunas e treinos */
+.chave { color: var(--azul-medio); font-weight: 700; }
+.chave.certa { color: var(--verde); }
+.lacuna { display: inline-block; min-width: 4.5em; border-bottom: 2.5px solid var(--vermelho); background: var(--vermelho-claro); border-radius: 4px 4px 0 0; padding: 0 6px; color: transparent; }
+.revelado s { color: var(--vermelho); opacity: 0.8; margin-right: 2px; }
+.lado-termo.pequeno { font-size: 1.15rem; margin: 6px 0 12px; }
+.cartao.treino { cursor: default; }
+.tag.modo { background: var(--vermelho-claro); color: var(--vermelho); }
+.opcoes-lacuna { margin-top: 18px; }
+.dica-ex { display: grid; gap: 8px; margin-top: 14px; }
+.dica, .exemplo { margin: 0; font-size: 0.95rem; line-height: 1.45; padding: 10px 12px; border-radius: 10px; }
+.dica { background: var(--azul-claro); }
+.exemplo { background: var(--fundo); border: 1px solid var(--linha); }
+.dica span, .exemplo span { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tinta-2); margin-bottom: 2px; }
+.folha .exemplo { margin-top: 12px; }
+.certo-errado { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn.ce-certo, .btn.ce-errado { display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: #fff; border: 0; }
+.btn.ce-certo { background: var(--verde); }
+.btn.ce-errado { background: var(--vermelho); }
+.dica-rodape { text-align: center; color: var(--tinta-2); margin: 6px 0; font-size: 0.92rem; }
+.modos { display: grid; gap: 10px; }
+.modo { display: flex; align-items: center; gap: 14px; text-align: left; background: var(--cartao); border: 1px solid var(--linha); border-radius: 14px; padding: 14px 16px; }
+.modo strong { display: block; font-size: 1rem; }
+.modo small { display: block; color: var(--tinta-2); font-size: 0.86rem; margin-top: 2px; }
+.modo-icone { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--azul); color: #fff; font-weight: 700; font-size: 0.85rem; }
+.erros-treino { width: 100%; text-align: left; }
+.erros-treino ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.erros-treino li { background: var(--cartao); border: 1px solid var(--linha); border-radius: 12px; padding: 12px 14px; }
+.mini-desc { margin: 4px 0 0; padding: 0; list-style: none; font-size: 0.92rem; color: var(--tinta-2); }

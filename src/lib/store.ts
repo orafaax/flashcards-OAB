@@ -3,6 +3,7 @@ import { DISCIPLINAS } from '../data/disciplinas';
 import { QUESTOES, porOrigem, type Origem, type Questao } from '../data/questoes';
 import { REVISAO, type CardRevisao } from '../data/revisao';
 import { embaralhar, ordenarPorPeso, sortearPonderado } from './sorteio';
+import { temLacuna } from './lacunas';
 import { agendar, chaveDia, DOMINADO_DIAS, hoje, type EstadoCard, type Nota } from './srs';
 
 export interface Dia {
@@ -188,6 +189,21 @@ export function montarAdiantado(p: Progresso, filtro: Set<string> | null, qtd = 
     if (!e) return 50; // novos
     return 40 - Math.min(40, e.due - dia); // vence logo = mais prioridade
   });
+}
+
+// ---------- treinos (lacuna / certo ou errado) ----------
+
+/** Cards para os treinos: primeiro os vencidos e os que você errou, depois novos, depois o resto. */
+export function montarTreino(p: Progresso, filtro: Set<string> | null, qtd = 15): CardRevisao[] {
+  const dia = hoje();
+  const lista = filtrar(REVISAO, filtro).filter(temLacuna);
+  const prio = (c: CardRevisao) => {
+    const e = p.cards[c.id];
+    if (!e) return 1 + Math.random();
+    if (e.due <= dia || e.interval === 0) return Math.random();
+    return 2 + Math.random();
+  };
+  return sortearPonderado(lista, qtd, prio);
 }
 
 // ---------- questões ----------
