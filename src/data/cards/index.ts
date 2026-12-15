@@ -21,6 +21,7 @@ import { administrativo1 } from './administrativo1';
 import { administrativo2 } from './administrativo2';
 import { tributario1 } from './tributario1';
 import { tributario2 } from './tributario2';
+import { empresarial1 } from './empresarial1';
 
 // Cards acrescentados depois da primeira versão, por disciplina. Mesma regra:
 // sempre no fim da lista, sem reordenar (o id vem da posição).
@@ -35,4 +36,5 @@ export const EXTRAS: Record<string, CardBruto[]> = {
   'proc-trabalho': [...procTrabalho1, ...procTrabalho2],
   administrativo: [...administrativo1, ...administrativo2],
   tributario: [...tributario1, ...tributario2],
+  empresarial: empresarial1,
 };
