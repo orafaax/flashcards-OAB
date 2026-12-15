@@ -105,7 +105,8 @@ export function distratores(l: Extract<Trecho, { t: 'lac' }>, card: CardRevisao,
     }
   };
   embaralhar(l.erradas).forEach(add);
-  if (out.length >= qtd) return out;
+  // Erradas escritas à mão são melhores que as sorteadas: se existirem, ficam só elas.
+  if (out.length >= qtd || l.erradas.length > 0) return out;
 
   const num = lerNumero(l.certo);
   const todas = lacunasDoBaralho(baralho);
@@ -150,7 +151,7 @@ export function montarLacuna(card: CardRevisao, baralho: CardRevisao[]): ExLacun
   const alvo = idx[Math.floor(Math.random() * idx.length)];
   const l = partes[alvo] as Extract<Trecho, { t: 'lac' }>;
   const erradas = distratores(l, card, baralho);
-  if (erradas.length < 2) return null;
+  if (erradas.length < 1) return null;
   const opcoes = embaralhar([l.certo, ...erradas]);
   return { card, partes, alvo, opcoes, correta: opcoes.indexOf(l.certo) };
 }

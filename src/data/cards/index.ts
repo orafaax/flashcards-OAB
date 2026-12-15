@@ -1,5 +1,11 @@
 import type { CardBruto } from '../revisao';
+import { etica1 } from './etica1';
+import { etica2 } from './etica2';
+import { etica3 } from './etica3';
+import { etica4 } from './etica4';
 
 // Cards acrescentados depois da primeira versão, por disciplina. Mesma regra:
 // sempre no fim da lista, sem reordenar (o id vem da posição).
-export const EXTRAS: Record<string, CardBruto[]> = {};
+export const EXTRAS: Record<string, CardBruto[]> = {
+  etica: [...etica1, ...etica2, ...etica3, ...etica4],
+};

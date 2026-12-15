@@ -42,9 +42,11 @@ const bruto: Record<string, CardBruto[]> = {
     ],
     [
       'Suspensão disciplinar',
-      '30 dias a 12 meses · até pagar a dívida · até nova habilitação (inépcia)',
-      'A suspensão impede o exercício da advocacia em todo o território nacional, de 30 dias a 12 meses. Nas infrações de não prestar contas ao cliente ou não pagar contribuições à OAB, ela perdura até a satisfação integral da dívida, com correção. No caso de inépcia profissional (erros reiterados), perdura até o advogado ser aprovado em novas provas de habilitação.',
-      'Art. 37 do EAOAB',
+      '{30 dias|15 dias|60 dias} a {12 meses|6 meses|24 meses} · não prestar contas: até pagar · inépcia: até {nova habilitação|o pagamento de multa|o fim do mandato}',
+      'A suspensão impede o exercício da advocacia em todo o território nacional, de 30 dias a 12 meses. Se a infração for não prestar contas ao cliente, ela perdura até a satisfação integral da dívida, com correção. No caso de inépcia profissional (erros reiterados), perdura até o advogado ser aprovado em novas provas de habilitação. Atenção: o STF (Tema 732) julgou inconstitucional suspender o advogado só por deixar de pagar a anuidade, porque seria sanção política para cobrar tributo.',
+      'Art. 37 do EAOAB; STF, RE 647.885 (Tema 732)',
+      'Suspensão: de 1 mês a 1 ano.',
+      'Advogado que não repassa ao cliente o valor de um acordo fica suspenso até devolver tudo, corrigido.',
     ],
     [
       'Exclusão',
