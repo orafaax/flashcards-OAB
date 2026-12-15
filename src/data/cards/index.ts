@@ -5,10 +5,13 @@ import { etica3 } from './etica3';
 import { etica4 } from './etica4';
 import { constitucional1 } from './constitucional1';
 import { constitucional2 } from './constitucional2';
+import { civil1 } from './civil1';
+import { civil2 } from './civil2';
 
 // Cards acrescentados depois da primeira versão, por disciplina. Mesma regra:
 // sempre no fim da lista, sem reordenar (o id vem da posição).
 export const EXTRAS: Record<string, CardBruto[]> = {
   etica: [...etica1, ...etica2, ...etica3, ...etica4],
   constitucional: [...constitucional1, ...constitucional2],
+  civil: [...civil1, ...civil2],
 };
