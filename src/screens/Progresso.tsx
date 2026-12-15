@@ -17,6 +17,8 @@ export function Progresso({ p, setP }: Props) {
   const resumo = useMemo(() => resumoDisciplinas(p), [p]);
   const arquivo = useRef<HTMLInputElement>(null);
   const [aviso, setAviso] = useState('');
+  const [pendente, setPendente] = useState<TProgresso | null>(null);
+  const [confirmarApagar, setConfirmarApagar] = useState(false);
 
   const soma = (f: (d: (typeof resumo)[number]) => number) => resumo.reduce((s, d) => s + f(d), 0);
   const revResp = soma((d) => d.respostas);
@@ -47,9 +49,8 @@ export function Progresso({ p, setP }: Props) {
     if (!f) return;
     try {
       const dados = validar(JSON.parse(await f.text()));
-      if (!confirm('Substituir o progresso deste aparelho pelo do arquivo?')) return;
-      setP(dados);
-      setAviso('Progresso importado.');
+      setPendente(dados);
+      setAviso('');
     } catch {
       setAviso('Não consegui ler esse arquivo. Use um arquivo exportado pelo Vade Cards.');
     } finally {
@@ -58,10 +59,9 @@ export function Progresso({ p, setP }: Props) {
   }
 
   function zerar() {
-    if (confirm('Apagar todo o seu progresso de revisão e de questões? Isso não pode ser desfeito.')) {
-      setP((a) => ({ v: 2, cards: {}, questoes: {}, sessoes: [], dias: {}, config: a.config }));
-      setAviso('Progresso apagado.');
-    }
+    setP((a) => ({ v: 2, cards: {}, questoes: {}, sessoes: [], dias: {}, config: a.config }));
+    setConfirmarApagar(false);
+    setAviso('Progresso apagado.');
   }
 
   const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '—');
@@ -143,8 +143,27 @@ export function Progresso({ p, setP }: Props) {
           <button className="btn secundario" onClick={() => arquivo.current?.click()}>Importar</button>
           <input ref={arquivo} type="file" accept="application/json,.json" hidden onChange={(e) => importar(e.target.files?.[0])} />
         </div>
+        {pendente && (
+          <div className="confirmar" role="alertdialog" aria-label="Confirmar importação">
+            <p>Substituir o progresso deste aparelho pelo do arquivo?</p>
+            <div className="botoes">
+              <button className="btn primario" onClick={() => { setP(pendente); setPendente(null); setAviso('Progresso importado.'); }}>Substituir</button>
+              <button className="btn secundario" onClick={() => setPendente(null)}>Cancelar</button>
+            </div>
+          </div>
+        )}
         {aviso && <p className="aviso" role="status">{aviso}</p>}
-        <button className="btn perigo" onClick={zerar}>Apagar progresso</button>
+        {confirmarApagar ? (
+          <div className="confirmar" role="alertdialog" aria-label="Confirmar exclusão">
+            <p>Apagar todo o seu progresso de revisão e de questões? Isso não pode ser desfeito.</p>
+            <div className="botoes">
+              <button className="btn primario" onClick={zerar}>Apagar tudo</button>
+              <button className="btn secundario" onClick={() => setConfirmarApagar(false)}>Cancelar</button>
+            </div>
+          </div>
+        ) : (
+          <button className="btn perigo" onClick={() => { setConfirmarApagar(true); setAviso(''); }}>Apagar progresso</button>
+        )}
       </section>
 
       <p className="rodape">

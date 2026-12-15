@@ -89,3 +89,8 @@ Em `src/data/revisao.ts`, cada card é `['item', 'descrição curta · com · pa
 - **não apague nem reordene** itens existentes (isso embaralharia o progresso de quem já estudou).
 
 > Os cards são um resumo para revisão. Confira sempre o texto atualizado da lei e a jurisprudência mais recente.
+
+### Versão como página no Claude
+
+`ARTEFATO=1 npm run build` gera a pasta `dist-claude/`: o mesmo app, sem o modo offline e com as fontes
+vindas do Google Fonts, que é o que a página do Claude permite carregar.

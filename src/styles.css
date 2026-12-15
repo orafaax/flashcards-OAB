@@ -271,6 +271,8 @@ ul.lado-desc li::before { content: ''; position: absolute; left: 0; top: 0.55em;
 .rotulo { font-size: 0.9rem; font-weight: 600; margin: 16px 0 8px; }
 .botoes { display: flex; gap: 8px; flex-wrap: wrap; }
 .aviso { font-size: 0.9rem; color: var(--verde); margin: 10px 0 0; }
+.confirmar { margin-top: 14px; background: var(--vermelho-claro); border: 1px solid var(--vermelho); border-radius: 14px; padding: 14px; }
+.confirmar p { margin: 0 0 10px; line-height: 1.45; }
 .rodape { font-size: 0.8rem; color: var(--tinta-2); margin-top: 32px; line-height: 1.45; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
